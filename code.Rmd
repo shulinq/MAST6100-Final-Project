@@ -4,21 +4,27 @@ author: "Shu Lin Quah"
 date: "2026-12-09"
 output: html_document
 ---
+# Classification of Dry Bean Data
+#### R Version: 4.4.1
+#### Required Packages & Versions:
+####  - readxl (v1.4.5): For importing Excel datasets
 
+### Data Import and Quality Check
 ```{r}
-print("testing")
-```
-
-```{r}
-beans <- readxl::read_excel(
+library(readxl)
+beans <- read_excel(
   "Dry_Bean_Dataset.xlsx",
   sheet = "Dry_Beans_Dataset"
-)
-dim(beans)
+) # Importing the selected data into R
+dim(beans) # This shows that our data consists of a total of 13,611 observations with 17 variables
+names(beans) # This will displays all 17 variable names from the data
+str(beans) # This will examine each variable to identify the data types
+colSums(is.na(beans)) # This is to check if there are any missing data from each variable
 ```
 
+```{r}
 
-
+```
 
 
 
