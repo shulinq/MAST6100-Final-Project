@@ -6,16 +6,11 @@ output: html_document
 ---
 
 ```{r}
-print("testing")
-```
-
-```{r}
-library(readxl)
-bean <- read_excel("C:/Users/jojoq/Downloads/Dry_Bean_Dataset.xlsx")
-```
-
-```{}
-
+beans <- readxl::read_excel(
+  "Dry_Bean_Dataset.xlsx",
+  sheet = "Dry_Beans_Dataset"
+)
+dim(beans)
 ```
 
 
