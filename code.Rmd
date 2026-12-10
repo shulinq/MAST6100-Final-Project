@@ -31,10 +31,12 @@ beans_clean <- unique(beans_clean)
 
 dim(beans_clean)
 table(beans_clean$Class)
+
+## Results : After removing duplicates, Dermason was the most common variety (3,546 observations) and Bombay was the least common (522). This class imbalance supports using a stratified train/test split so all seven varieties are represented in both sets.
 ```
 
 ```{r}
-set.seed(123)
+set.seed(6100)
 
 # Group row numbers by bean variety
 rows_by_class <- split(seq_len(nrow(beans_clean)), beans_clean$Class)
@@ -47,6 +49,8 @@ beans_test <- beans_clean[-train_rows, ]
 
 # Check how many observations from each variety went into each set
 rbind(Training = table(beans_train$Class), Test = table(beans_test$Class))
+
+## Results: The stratified split produced 10,831 training observations and 2,712 test observations, approximately 80% and 20%. All seven varieties are represented in both sets, with roughly 80% of each variety in training.
 ```
 
 ```{r}
