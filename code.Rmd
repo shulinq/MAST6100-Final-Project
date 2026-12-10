@@ -8,7 +8,9 @@ output: html_document
 #### R Version: 4.4.1
 #### Required Packages & Versions:
 ####  - readxl (v1.4.5): For importing Excel datasets
+####  - ggplot2 (v4.0.3) : For creating high-quality, customizable visualizations
 ####  - nnet (v7.3-19): For providing functions for fitting neural networks and other statistical models like multinom
+####  - MASS (v7.3-66): Linear & Quadratic Discriminant Analysis (LDA/QDA)
 
 ### Data Import and Quality Check
 ```{r}
@@ -35,6 +37,24 @@ dim(beans_clean)
 table(beans_clean$Class)
 ```
 #### Results : After removing duplicates, Dermason was the most common variety (3,546 observations) and Bombay was the least common (522). This class imbalance supports using a stratified train/test split so all seven varieties are represented in both sets.
+
+### Training and test split
+```{r}
+set.seed(6100)
+
+# Group row numbers by bean variety
+rows_by_class <- split(seq_len(nrow(beans_clean)), beans_clean$Class)
+
+# Randomly select approximately 80% of the rows from each variety
+train_rows <- unlist(lapply(rows_by_class, function(rows) {sample(rows, size = floor(0.8 * length(rows)))}), use.names = FALSE)
+
+beans_train <- beans_clean[train_rows, ]
+beans_test <- beans_clean[-train_rows, ]
+
+# Check how many observations from each variety went into each set
+rbind(Training = table(beans_train$Class), Test = table(beans_test$Class))
+```
+#### Results: The stratified 80/20 split produced 10,831 training observations and 2,712 test observations. All seven varieties are represented in both sets, with roughly 80% of each variety in training. 
 
 ### Exploratory Data Analysis (EDA) of the Dry Bean Dataset
 ```{r}
@@ -66,24 +86,6 @@ chart.Correlation(subset(beans_clean, select = -Class), histogram = TRUE, pch = 
 ```
 ### The correlation matrix was used to examine the relationships between the numerical predictor variables. From teh digram, several strong correlations were identified. For example, Area and ConvexArea have an almost perfect positive correlation of 0.9999, while Compactness and ShapeFactor3 also have an almost perfect positive correlation of 0.9987. In contrast, AspectRation and Compactness have a very strong negative correlation of -0.9876. These results suggest that some predictors contain similar information, indicating potential multicollinearity within the dataset. This suggests that overlapping predictor information must be accounted for when fitting sensitive classification models.
 
-### Training and test split
-```{r}
-set.seed(6100)
-
-# Group row numbers by bean variety
-rows_by_class <- split(seq_len(nrow(beans_clean)), beans_clean$Class)
-
-# Randomly select approximately 80% of the rows from each variety
-train_rows <- unlist(lapply(rows_by_class, function(rows) {sample(rows, size = floor(0.8 * length(rows)))}), use.names = FALSE)
-
-beans_train <- beans_clean[train_rows, ]
-beans_test <- beans_clean[-train_rows, ]
-
-# Check how many observations from each variety went into each set
-rbind(Training = table(beans_train$Class), Test = table(beans_test$Class))
-```
-#### Results: The stratified 80/20 split produced 10,831 training observations and 2,712 test observations. All seven varieties are represented in both sets, with roughly 80% of each variety in training. 
-
 ### Five-fold cross-validation
 ```{r}
 # Set up cross-validation
@@ -114,11 +116,11 @@ for (fold in 1:5) {
 
   fit_data <- data.frame(Class = actual[!validation], x_fit)
 
-  model <- multinom(
-    Class ~ ., data = fit_data, trace = FALSE, maxit = 1000)
+  model1 <- multinom(
+    Class ~ ., data = fit_data, trace = FALSE, maxit = 3000)
 
-  glm_pred[validation] <- as.character(predict(model, newdata = as.data.frame(x_valid)))
-  glm_convergence[fold] <- model$convergence}
+  glm_pred[validation] <- as.character(predict(model1, newdata = as.data.frame(x_valid)))
+  glm_convergence[fold] <- model1$convergence}
 
 glm_cm <- table(Actual = actual, Predicted = factor(glm_pred, levels = levels(actual)))
 
@@ -129,16 +131,5 @@ glm_convergence
 glm_cm
 round(c(Accuracy = glm_accuracy, Macro_F1 = glm_macro_f1), 4)
 ```
-#### Results: The model achieved 92.73% cross-validation accuracy and a macro-F1 of 0.9387. The most common errors were between Sira and Dermason.
-
-```{r}
-
-
-
-
-
-
-
-```
-
+#### Multinomial Logistic Regression achieved 92.73% cross-validation accuracy and a macro-F1 of 0.9387. The most common errors were between Sira and Dermason.
 
