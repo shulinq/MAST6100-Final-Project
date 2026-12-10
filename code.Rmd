@@ -469,3 +469,96 @@ round(c(
 ```
 #### The pruned Decision Tree achieved an accuracy of 86.82% and a Macro-F1 score of 0.8842 based on five-fold cross-validation, which were identical to the initial Decision Tree so this suggests that pruning did not improve the model's predictive performance. Therefore, The initial Decision Tree results were retained for comparison with the other classification models.
 
+### Model 6: Feedforward Neural Network
+#### We fitted a feedforward neural network to classify the seven bean varieties. The two hidden layers used ReLU to learn nonlinear relationships between the measurements, and dropout was used to reduce overfitting. The softmax output gave a probability for each variety. The model was trained by minimising categorical cross-entropy using RMSprop.
+```{r}
+library(keras3)
+use_backend("tensorflow")
+set_random_seed(6100)
+
+nn_validation <- fold_id == 1
+bean_classes <- levels(actual)
+
+# Use the fitting rows to calculate the scaling
+nn_x_fit <- scale(x[!nn_validation, , drop = FALSE])
+nn_x_valid <- scale(x[nn_validation, , drop = FALSE], 
+                    center = attr(nn_x_fit,"scaled:center"), 
+                    scale = attr(nn_x_fit, "scaled:scale"))
+
+# Give each bean variety its own column
+nn_y_fit <- to_categorical(as.integer(actual[!nn_validation]) - 1L, 
+                           num_classes = length(bean_classes))
+
+nn_model <- keras_model_sequential(input_shape = ncol(nn_x_fit)) |>
+  layer_dense(units = 64, activation = "relu") |>
+  layer_dropout(rate = 0.2) |>
+  layer_dense(units = 32, activation = "relu") |>
+  layer_dropout(rate = 0.2) |>
+  layer_dense(units = length(bean_classes), activation = "softmax")
+
+nn_model |> compile(loss = "categorical_crossentropy", optimizer = optimizer_rmsprop(),
+                    metrics = "accuracy")
+
+nn_history <- nn_model |> fit(nn_x_fit, nn_y_fit, epochs = 30, batch_size = 128,
+                              verbose = 0)
+
+nn_prob <- predict(nn_model, nn_x_valid, verbose = 0)
+nn_pred <- bean_classes[max.col(nn_prob, ties.method = "first")]
+
+print(mean(nn_pred == actual[nn_validation]))
+```
+#### The feedforward neural network correctly classified 92.81% of the beans in the first validation fold. For this initial fit, we trained the network for 30 epochs on the other four folds and used fold 1 to check how well it classified beans it hadn’t seen during training.
+
+```{r}
+nn_cv_pred <- rep(NA_character_, length(actual))
+bean_classes <- levels(actual)
+
+for (fold in 1:5) {
+  set_random_seed(6100 + fold - 1L)
+  validation <- fold_id == fold
+
+  # Scale using the fitting rows only
+  nn_x_fit <- scale(x[!validation, , drop = FALSE])
+  nn_x_valid <- scale(
+    x[validation, , drop = FALSE],
+    center = attr(nn_x_fit, "scaled:center"),
+    scale = attr(nn_x_fit, "scaled:scale"))
+
+  nn_y_fit <- to_categorical(
+    as.integer(actual[!validation]) - 1L,
+    num_classes = length(bean_classes))
+
+  nn_model <- keras_model_sequential(input_shape = ncol(nn_x_fit)) |>
+    layer_dense(units = 64, activation = "relu") |>
+    layer_dropout(rate = 0.2) |>
+    layer_dense(units = 32, activation = "relu") |>
+    layer_dropout(rate = 0.2) |>
+    layer_dense(units = length(bean_classes), activation = "softmax")
+
+  nn_model |> compile(
+    loss = "categorical_crossentropy",
+    optimizer = optimizer_rmsprop())
+
+  nn_history <- nn_model |> fit(
+    nn_x_fit, nn_y_fit,
+    epochs = 30,
+    batch_size = 128,
+    verbose = 0)
+
+  nn_prob <- predict(nn_model, nn_x_valid, verbose = 0)
+  nn_cv_pred[validation] <- bean_classes[max.col(nn_prob, ties.method = "first")]
+
+  cat("Finished fold", fold, "of 5\n")}
+
+nn_cv_cm <- table(Actual = actual, Predicted = factor(nn_cv_pred, levels = bean_classes))
+
+nn_accuracy <- sum(diag(nn_cv_cm)) / sum(nn_cv_cm)
+nn_macro_f1 <- mean(2 * diag(nn_cv_cm) / (rowSums(nn_cv_cm) + colSums(nn_cv_cm)))
+
+print(nn_cv_cm)
+print(round(c(Accuracy = nn_accuracy, Macro_F1 = nn_macro_f1), 4))
+```
+#### Across the five validation folds, the feedforward neural network achieved 93.06% accuracy and a macro-F1 of 0.9411. It scored slightly higher than KNN, which achieved 92.47% accuracy and a macro-F1 of 0.9364. The network correctly classified all 417 Bombay beans, while Sira and Dermason remained the hardest pair to tell apart. It predicted 193 Sira beans as Dermason and 147 Dermason beans as Sira. The improvement over KNN was small, so the final test-set comparison will show whether that advantage carries over to the held-out data.
+
+
+
