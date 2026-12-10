@@ -9,8 +9,9 @@ output: html_document
 print("testing")
 ```
 
-```{}
-hello
+```{r}
+library(readxl)
+bean <- read_excel("C:/Users/jojoq/Downloads/Dry_Bean_Dataset.xlsx")
 ```
 
 ```{}
