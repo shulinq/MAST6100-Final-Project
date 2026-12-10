@@ -133,3 +133,117 @@ round(c(Accuracy = glm_accuracy, Macro_F1 = glm_macro_f1), 4)
 ```
 #### Multinomial Logistic Regression achieved 92.73% cross-validation accuracy and a macro-F1 of 0.9387. The most common errors were between Sira and Dermason.
 
+### Model 2: Linear Discriminant Analysis (LDA)
+```{r}
+library(MASS)
+
+# Prepare predictors and response variable
+predictor_names <- setdiff(names(beans_train), "Class")
+x <- beans_train[, predictor_names]
+actual <- beans_train$Class
+
+# Store predicted classes
+lda_pred <- rep(NA_character_, nrow(beans_train))
+
+# Perform 5-fold cross-validation
+for (fold in 1:5) {
+  validation <- fold_id == fold
+
+  # Standardise predictors using the training fold
+  x_fit <- scale(x[!validation, , drop = FALSE])
+
+  x_valid <- scale(
+    x[validation, , drop = FALSE],
+    center = attr(x_fit, "scaled:center"),
+    scale = attr(x_fit, "scaled:scale")
+  )
+
+  # Fit LDA model
+  fit_data <- data.frame(Class = actual[!validation], x_fit)
+
+  model2 <- lda(Class ~ ., data = fit_data)
+
+  # Predict the validation observations
+  lda_pred[validation] <- as.character(
+    predict(model2, newdata = as.data.frame(x_valid))$class
+  )
+}
+
+# Create confusion matrix
+lda_cm <- table(
+  Actual = actual,
+  Predicted = factor(lda_pred, levels = levels(actual))
+)
+
+# Calculate performance measures
+lda_accuracy <- sum(diag(lda_cm)) / sum(lda_cm)
+
+lda_macro_f1 <- mean(
+  2 * diag(lda_cm) / (rowSums(lda_cm) + colSums(lda_cm))
+)
+
+# Display results
+lda_cm
+round(c(Accuracy = lda_accuracy, Macro_F1 = lda_macro_f1), 4)
+```
+#### LDA achieved an accuracy of 90.50% and a Macro-F1 score of 92.11% based on five-fold cross-validation. The confusion matrix indicates that the model performs well in classifying all seven different types of beans. Bombay achieved strong classification performance, with 416 out of 417 observations correctly classified. However, some shows good predictive performance, but it could better distinguish certain bean varieties misclassification occurred between Dermason and Sira, suggesting that these two varieties may share similar geometric characteristics. Overall, LDA demonstrates good predictive performance, although its ability to distinguish certain bean varieties could be improved. 
+
+### Model 3: Quadratic Discriminant Analysis (QDA)
+```{r}
+library(MASS)
+
+# Prepare predictors and response variable
+predictor_names <- setdiff(names(beans_train), "Class")
+x <- beans_train[, predictor_names]
+actual <- beans_train$Class
+
+# Store predicted classes
+qda_pred <- rep(NA_character_, nrow(beans_train))
+
+# Perform 5-fold cross-validation
+for (fold in 1:5) {
+  validation <- fold_id == fold
+
+  # Standardise predictors using the training fold
+  x_fit <- scale(x[!validation, , drop = FALSE])
+
+  x_valid <- scale(
+    x[validation, , drop = FALSE],
+    center = attr(x_fit, "scaled:center"),
+    scale = attr(x_fit, "scaled:scale")
+  )
+
+  # Fit QDA model
+  fit_data <- data.frame(Class = actual[!validation], x_fit)
+
+  model3 <- qda(Class ~ ., data = fit_data)
+
+  # Predict the validation observations
+  qda_pred[validation] <- as.character(
+    predict(model3, newdata = as.data.frame(x_valid))$class
+  )
+}
+
+# Create confusion matrix
+qda_cm <- table(
+  Actual = actual,
+  Predicted = factor(qda_pred, levels = levels(actual))
+)
+
+# Calculate performance measures
+qda_accuracy <- sum(diag(qda_cm)) / sum(qda_cm)
+
+qda_macro_f1 <- mean(
+  2 * diag(qda_cm) / (rowSums(qda_cm) + colSums(qda_cm))
+)
+
+# Display results
+qda_cm
+round(c(Accuracy = qda_accuracy, Macro_F1 = qda_macro_f1), 4)
+```
+#### QDA achieved an accuracy of 91.41% and a Macro-F1 score of 92.80% based on five-fold cross-validation. The confusion matrix shows that QDA performed particularly well in classifying Bombay, correctly identifying all 417 observations. However, some misclassification occurred between Dermason and Sira, with 343 Dermason observations incorrectly classified as Sira. Compared with LDA, QDA achieved higher accuracy and Macro-F1 scores, suggesting that allowing each bean variety to have its own covariance matrix improved classification performance.
+
+
+
+
+
