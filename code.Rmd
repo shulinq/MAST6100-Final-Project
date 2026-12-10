@@ -560,5 +560,59 @@ print(round(c(Accuracy = nn_accuracy, Macro_F1 = nn_macro_f1), 4))
 ```
 #### Across the five validation folds, the feedforward neural network achieved 93.06% accuracy and a macro-F1 of 0.9411. It scored slightly higher than KNN, which achieved 92.47% accuracy and a macro-F1 of 0.9364. The network correctly classified all 417 Bombay beans, while Sira and Dermason remained the hardest pair to tell apart. It predicted 193 Sira beans as Dermason and 147 Dermason beans as Sira. The improvement over KNN was small, so the final test-set comparison will show whether that advantage carries over to the held-out data.
 
+### Model 8: Random Forest
+#### We fitted a random forest to predict the seven bean varieties. Each tree was trained on a bootstrap sample, and the forest predicted the variety that received the most votes. For this initial fit, we grew 500 trees and allowed each split to consider four randomly selected predictors. We chose four as a starting point because it is the square root of the 16 predictors.
+```{r}
+set.seed(6100)
+rf_validation <- fold_id == 1
 
+rf_model <- randomForest::randomForest(x = x[!rf_validation, , drop = FALSE], 
+                                       y = actual[!rf_validation], ntree = 500, mtry = 4)
 
+rf_fold1_pred <- predict(rf_model, newdata = x[rf_validation, , drop = FALSE])
+
+print(mean(rf_fold1_pred == actual[rf_validation]))
+```
+#### The random forest correctly classified 2,000 of the 2,170 beans in the first validation fold, giving an accuracy of 92.17%. This was our initial result with mtry = 4. We will compare several mtry values across all five folds and select the one with the highest macro-F1.
+
+#### We compared mtry values of 2, 4, and 8 using the same five validation folds as the other models. We kept the number of trees fixed at 500 and selected the mtry value with the highest cross-validation macro-F1.
+```{r}
+set.seed(6100)
+
+mtry_values <- c(2, 4, 8)
+rf_cv_pred <- matrix(NA_character_, nrow = nrow(x), ncol = length(mtry_values))
+
+for (fold in 1:5) {
+  validation <- fold_id == fold
+
+  for (j in seq_along(mtry_values)) {
+    rf_fit <- randomForest::randomForest(
+      x = x[!validation, , drop = FALSE],
+      y = actual[!validation],
+      ntree = 500,
+      mtry = mtry_values[j])
+
+    rf_cv_pred[validation, j] <- as.character(
+      predict(rf_fit, newdata = x[validation, , drop = FALSE]))}
+
+  cat("Finished fold", fold, "of 5\n")}
+
+rf_results <- data.frame(mtry = mtry_values, Accuracy = NA_real_, Macro_F1 = NA_real_)
+
+for (j in seq_along(mtry_values)) {
+  cm <- table(Actual = actual,Predicted = factor(rf_cv_pred[, j], levels = levels(actual)))
+
+  rf_results$Accuracy[j] <- sum(diag(cm)) / sum(cm)
+  rf_results$Macro_F1[j] <- mean(
+    2 * diag(cm) / (rowSums(cm) + colSums(cm)))}
+
+best_rf_row <- which.max(rf_results$Macro_F1)
+best_mtry <- rf_results$mtry[best_rf_row]
+
+rf_cv_cm <- table(Actual = actual,Predicted = factor(rf_cv_pred[, best_rf_row], levels = levels(actual)))
+
+print(rf_results, digits = 4)
+print(best_mtry)
+print(rf_cv_cm)
+```
+#### Random forest performed best with mtry = 8 across the five validation folds, achieving 92.35% accuracy and a macro-F1 of 0.9340. The difference from mtry = 4 was small, with macro-F1 increasing from 0.9337 to 0.9340. We selected mtry = 8 for the final test-set evaluation because it had the highest macro-F1 among the settings tested. The forest correctly classified 415 of 417 Bombay beans. As with KNN and the neural network, Sira and Dermason were the most frequently confused pair: 205 Sira beans were classified as Dermason, and 150 Dermason beans were classified as Sira.
