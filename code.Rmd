@@ -1,0 +1,40 @@
+---
+title: "ml final project"
+author: "Shu Lin Quah"
+date: "2026-12-09"
+output: html_document
+---
+
+```{}
+
+```
+fgsgfh
+```{}
+
+```
+
+```{}
+
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
