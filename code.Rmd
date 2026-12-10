@@ -369,8 +369,8 @@ round(c(
 ```
 #### The initial decision tree achieved an accuracy of 86.82% and a Macro-F1 score of 0.8842 based on five-fold cross-validation. The confusion matrix shows that the model performed particularly well in classifying Bombay, correctly identifying 415 out of 417 observations. However, some misclassification occurred between Cali and Barbunya, as well as between Dermason and Sira. Overall, the initial decision tree achieved lower predictive performance than the multinomial logistic regression, LDA, QDA and KNN models. Therefore, further tuning of the tree complexity may improve its classification performance.
 
-Part 2: Tree pruning
-To improve the Decision Tree, cost-complexity pruning was explored using five-fold cross-validation. The `cv.tree()` function with `prune.misclass` was used to compare trees with different numbers of terminal nodes based on their cross-validation classification errors.
+#### Part 2: Tree pruning
+#### To improve the Decision Tree, cost-complexity pruning was explored using five-fold cross-validation. The `cv.tree()` function with `prune.misclass` was used to compare trees with different numbers of terminal nodes based on their cross-validation classification errors.
 ```{r}
 library(tree)
 
@@ -415,8 +415,8 @@ tree:::text.tree(pruned_tree, pretty = 0, all = TRUE)
 ```
 #### The results showed that a tree with 12 terminal nodes achieved the lowest classification error of 1,433, although a tree with 11 terminal nodes achieved the same error. Therefore, 12 terminal nodes were selected for the pruned tree.
 
-Part 3: Evaluation of the Pruned Tree
-The pruned tree was subsequently evaluated using five-fold cross-validation. 
+#### Part 3: Evaluation of the Pruned Tree
+#### The pruned tree was subsequently evaluated using five-fold cross-validation. 
 ```{r}
 # Store predicted classes
 pruned_tree_pred <- rep(NA_character_, nrow(x))
@@ -560,9 +560,78 @@ print(round(c(Accuracy = nn_accuracy, Macro_F1 = nn_macro_f1), 4))
 ```
 #### Across the five validation folds, the feedforward neural network achieved 93.06% accuracy and a macro-F1 of 0.9411. It scored slightly higher than KNN, which achieved 92.47% accuracy and a macro-F1 of 0.9364. The network correctly classified all 417 Bombay beans, while Sira and Dermason remained the hardest pair to tell apart. It predicted 193 Sira beans as Dermason and 147 Dermason beans as Sira. The improvement over KNN was small, so the final test-set comparison will show whether that advantage carries over to the held-out data.
 
+### Model 7: Bagging
+#### The Bagging model was fitted using 500 decision trees, with all 16 predictors considered at each split.
+```{r}
+install.packages("randomForest")
+library(randomForest)
+set.seed(6100)
+
+bag_model <- randomForest(
+  Class ~ .,
+  data = beans_train,
+  mtry = 16,
+  ntree = 500,
+  importance = TRUE
+)
+
+bag_model
+```
+#### The model achieved an out-of-bag (OOB) error rate of 7.59%, corresponding to an estimated accuracy of 92.41%. The confusion matrix shows that BOMBAY had the lowest classification error, while SIRA had the highest. Some misclassification occurred between DERMASON and SIRA, suggesting that these two bean varieties share similar geometric characteristics. Overall, the Bagging model demonstrated good classification performance.
+
+#### We kept the number of predictors considered at each split fixed at 16 while the number of trees was set to 500. The model was evaluated using the same five-fold cross-validation as the other classification models. The cross-validation accuracy and Macro-F1 score were then calculated to assess its predictive performance.
+```{r}
+set.seed(6100)
+
+predictor_names <- setdiff(names(beans_train), "Class")
+actual <- beans_train$Class
+
+bag_pred <- rep(NA_character_, nrow(beans_train))
+
+for (fold in 1:5) {
+
+  validation <- fold_id == fold
+
+  fit_data <- beans_train[!validation, ]
+  valid_data <- beans_train[validation, ]
+
+  model7 <- randomForest(
+    Class ~ .,
+    data = fit_data,
+    mtry = 16,
+    ntree = 500
+  )
+
+  bag_pred[validation] <- as.character(
+    predict(model7, newdata = valid_data)
+  )
+}
+
+bag_cm <- table(
+  Actual = actual,
+  Predicted = factor(bag_pred, levels = levels(actual))
+)
+
+bag_accuracy <- sum(diag(bag_cm)) / sum(bag_cm)
+
+bag_macro_f1 <- mean(
+  2 * diag(bag_cm) /
+    (rowSums(bag_cm) + colSums(bag_cm))
+)
+
+bag_cm
+
+round(c(
+  Accuracy = bag_accuracy,
+  Macro_F1 = bag_macro_f1
+), 4)
+```
+#### The Bagging model achieved an accuracy of 92.43% and a Macro-F1 score of 93.48% based on five-fold cross-validation. The confusion matrix shows that the model performed particularly well in classifying Bombay, correctly identifying 415 out of 417 observations. However, some misclassification occurred between Dermason and Sira, suggesting that these two varieties share similar geometric characteristics. Overall, Bagging demonstrated good predictive performance across all seven different types of bean varieties.
+
 ### Model 8: Random Forest
 #### We fitted a random forest to predict the seven bean varieties. Each tree was trained on a bootstrap sample, and the forest predicted the variety that received the most votes. For this initial fit, we grew 500 trees and allowed each split to consider four randomly selected predictors. We chose four as a starting point because it is the square root of the 16 predictors.
 ```{r}
+library(randomForest)
 set.seed(6100)
 rf_validation <- fold_id == 1
 
@@ -577,6 +646,7 @@ print(mean(rf_fold1_pred == actual[rf_validation]))
 
 #### We compared mtry values of 2, 4, and 8 using the same five validation folds as the other models. We kept the number of trees fixed at 500 and selected the mtry value with the highest cross-validation macro-F1.
 ```{r}
+library(randomForest)
 set.seed(6100)
 
 mtry_values <- c(2, 4, 8)
