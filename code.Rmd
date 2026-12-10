@@ -31,6 +31,13 @@ ncol(bean)
 
 ```{r}
 
+=======
+beans <- readxl::read_excel(
+  "Dry_Bean_Dataset.xlsx",
+  sheet = "Dry_Beans_Dataset"
+)
+dim(beans)
+>>>>>>> 42b5a6f4efd3431cca6520717176a29355be3fad
 ```
 
 
