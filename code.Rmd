@@ -13,6 +13,7 @@ print("testing")
 library(readxl)
 bean <- read_excel("Dry_Bean_Dataset.xlsx")
 head(bean)
+nrow(bean)
 ```
 
 ```{}
