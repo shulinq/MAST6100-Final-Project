@@ -8,6 +8,7 @@ output: html_document
 #### R Version: 4.4.1
 #### Required Packages & Versions:
 ####  - readxl (v1.4.5): For importing Excel datasets
+####  - nnet (v7.3-19): For providing functions for fitting neural networks and other statistical models like multinom
 
 ### Data Import and Quality Check
 ```{r}
@@ -21,6 +22,7 @@ table(beans$Class) # Number of observations in each bean variety
 sum(duplicated(beans)) # Number of exact duplicate rows after the first occurrence
 ```
 
+### Data Cleaning and Preparation
 ```{r}
 # Treat bean variety as a categorical response
 beans_clean <- beans
@@ -64,6 +66,7 @@ chart.Correlation(subset(beans_clean, select = -Class), histogram = TRUE, pch = 
 ```
 ### The correlation matrix was used to examine the relationships between the numerical predictor variables. From teh digram, several strong correlations were identified. For example, Area and ConvexArea have an almost perfect positive correlation of 0.9999, while Compactness and ShapeFactor3 also have an almost perfect positive correlation of 0.9987. In contrast, AspectRation and Compactness have a very strong negative correlation of -0.9876. These results suggest that some predictors contain similar information, indicating potential multicollinearity within the dataset. This suggests that overlapping predictor information must be accounted for when fitting sensitive classification models.
 
+### Training and test split
 ```{r}
 set.seed(6100)
 
@@ -79,8 +82,9 @@ beans_test <- beans_clean[-train_rows, ]
 # Check how many observations from each variety went into each set
 rbind(Training = table(beans_train$Class), Test = table(beans_test$Class))
 ```
-#### Results: The stratified split produced 10,831 training observations and 2,712 test observations, approximately 80% and 20%. All seven varieties are represented in both sets, with roughly 80% of each variety in training.
+#### Results: The stratified 80/20 split produced 10,831 training observations and 2,712 test observations. All seven varieties are represented in both sets, with roughly 80% of each variety in training. 
 
+### Five-fold cross-validation
 ```{r}
 # Set up cross-validation
 set.seed(6100)
@@ -91,8 +95,9 @@ table(Fold = fold_id, Class = beans_train$Class)
 ```
 #### Results: All seven bean varieties appear in each of the five folds. For each variety, the counts differ by at most one observation between folds, confirming that the stratified split preserved the class proportions.
 
+### Model 1: Multinomial Logistic Regression (Baseline)
 ```{r}
-# Model 1: Multinomial Logistic Regression (Baseline)
+library(nnet)
 predictor_names <- setdiff(names(beans_train), "Class")
 x <- as.matrix(beans_train[, predictor_names])
 actual <- beans_train$Class
@@ -109,7 +114,7 @@ for (fold in 1:5) {
 
   fit_data <- data.frame(Class = actual[!validation], x_fit)
 
-  model <- nnet::multinom(
+  model <- multinom(
     Class ~ ., data = fit_data, trace = FALSE, maxit = 1000)
 
   glm_pred[validation] <- as.character(predict(model, newdata = as.data.frame(x_valid)))
@@ -127,7 +132,6 @@ round(c(Accuracy = glm_accuracy, Macro_F1 = glm_macro_f1), 4)
 #### Results: The model achieved 92.73% cross-validation accuracy and a macro-F1 of 0.9387. The most common errors were between Sira and Dermason.
 
 ```{r}
-
 
 
 
