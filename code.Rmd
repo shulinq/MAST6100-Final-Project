@@ -12,18 +12,25 @@ output: html_document
 ### Data Import and Quality Check
 ```{r}
 library(readxl)
-beans <- read_excel(
-  "Dry_Bean_Dataset.xlsx",
-  sheet = "Dry_Beans_Dataset"
-) # Importing the selected data into R
+beans <- read_excel("Dry_Bean_Dataset.xlsx", sheet = "Dry_Beans_Dataset") # Importing the selected data into R
 dim(beans) # This shows that our data consists of a total of 13,611 observations with 17 variables
 names(beans) # This will displays all 17 variable names from the data
 str(beans) # This will examine each variable to identify the data types
 colSums(is.na(beans)) # This is to check if there are any missing data from each variable
+table(beans$Class) # Number of observations in each bean variety
+sum(duplicated(beans)) # Number of exact duplicate rows after the first occurrence
 ```
 
 ```{r}
+# Treat bean variety as a categorical response
+beans_clean <- beans
+beans_clean$Class <- factor(beans_clean$Class)
 
+# Remove exact duplicate rows before splitting
+beans_clean <- unique(beans_clean)
+
+dim(beans_clean)
+table(beans_clean$Class)
 ```
 
 
