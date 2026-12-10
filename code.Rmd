@@ -34,28 +34,35 @@ table(beans_clean$Class)
 ```
 #### Results : After removing duplicates, Dermason was the most common variety (3,546 observations) and Bombay was the least common (522). This class imbalance supports using a stratified train/test split so all seven varieties are represented in both sets.
 
-### Distribution of bean varieties
+### Exploratory Data Analysis (EDA) of the Dry Bean Dataset
 ```{r}
 library(ggplot2)
 
 beans_colours <- c("BARBUNYA" = "slategray2", "BOMBAY" = "lightpink2", "CALI" = "wheat2", "DERMASON" = "thistle2", "HOROZ" = "lavender", "SEKER" = "plum2", "SIRA" = "khaki2")
 
-# Bar chart
+# Figure 1: Bar chart for the distribution of the dry bean varieties
 ggplot(beans_clean, aes(x = Class, fill = Class)) + geom_bar() + theme_minimal() + labs(title = "Distribution of Dry Bean Varieties", x = "Bean Varieties", y = "Number of Observations") + scale_fill_manual(values = beans_colours)
+## The Figure 1 bar chart shows the distribution of all seven different types of dry beans in the data. From the diagram, it is clear that Dermason has the highest number of observations with 3,546, then followed by Sira with 2,636 observations. On the other hand, Bombay has the lowest number of observations with 522. This proves that the data has an uneven class distribution, as some bean varieties are represented with more observations than others. 
 
-# Boxplot
+# Figure 2: Boxplot for Area of the dry bean varieties
 ggplot(beans_clean, aes(x = Class, y = Area, fill = Class)) + geom_boxplot() + theme_minimal() + labs(title = "Area Across Different Bean Varieties", x = "Bean Varieties", y = "Area") + scale_fill_manual(values = beans_colours)
+## The Figure 2 boxplot compares the distribution of area across all seven different types of dry bean. from the diagram, Bombay has the highest median area, while Dermason has the lowest median area. The boxplot also shows differences in the spread of area across the bean varieties, suggesting that the variability in bean size differs between classes.
+
+# Figure 3: Boxplot for Perimeter of the dry bean varieties
+ggplot(beans_clean, aes(x = Class, y = Perimeter, fill = Class)) + geom_boxplot() + theme_minimal() +labs(title = "Perimeter Across Different Bean Varieties", x = "Bean Varieties", y = "Perimeter") + scale_fill_manual(values = beans_colours)
+## The Figure 3 boxplot compares the distribution of perimeter across all seven different types of dry beans in the data. from the diagram, Bombay has the highest median perimeter, whereas Dermason has the lowest. In terms of variation, Bombay has the largest interquartile range (IQR), while Sira has the smallest. Overall, these differences suggest that perimeter is a valuable predictor for sort out rounder dry bean varieties from longer and narrower ones.
+
+# Figure 4: Boxplot for compactness of the dry bean varieties
+ggplot(beans_clean, aes(x = Class, y = Compactness, fill = Class)) + geom_boxplot() + theme_minimal() + labs(title = "Compactness Across Different Bean Varieties", x = "Bean Varieties", y = "Compactness") + scale_fill_manual(values = beans_colours)
+## The Figure 4 boxplot illustrates the distribution of compactness across all seven different types of dry beans. From the diagram, Seker has the highest median compactness, whereas Horoz has the lowest. In terms of variation, Barbunya has the largest IQR, while Cali has the smallest. In conclusion, these differences suggest that compactness may be a strong candidate predictor for distinguishing between difference sizes of dry bean varieties.
 ```
-#### The bar chart above shows the distribution of all seven different types of dry beans in the data. From the diagram, it is clear that Dermason has the highest number of observations with 3,546, then followed by Sira with 2636 observations. On the other hand, Bombay has the lowest number of observations with 522. This proves that the data has an uneven class distribution, as some bean varieties are represented with more observations than others. 
-#### The boxplot above compares teh distribution of area across all seven different types of dry bean. Bombay has the highest median area, but Dermason has the lowest median area. The boxplot also shows differences in the spread of area across the varieties, suggesting that the variability in bean size differs between classes. 
 
 ### Correlation matrix
 ```{r}
 library(PerformanceAnalytics)
 chart.Correlation(subset(beans_clean, select = -Class), histogram = TRUE, pch = 19)
-cor(beans_clean[, 1:16])
 ```
-### The correlation matrix was used to examine the relationships between the numerical predictor variables. Several strong correlations were identified. For example, Area and ConvexArea have an almost perfect positive correlation of 0.9999, while Compactness and ShapeFactor3 also have an almost perfect positive correlation of 0.9987. In contrast, AspectRation and Compactness have a very strong negative correlation of -0.9876. These results suggest that some predictors contain similar information, indicating potential multicollinearity within the dataset. This should be considered when fitting classification models, particularly those that may be sensitive to correlations between predictors.
+### The correlation matrix was used to examine the relationships between the numerical predictor variables. From teh digram, several strong correlations were identified. For example, Area and ConvexArea have an almost perfect positive correlation of 0.9999, while Compactness and ShapeFactor3 also have an almost perfect positive correlation of 0.9987. In contrast, AspectRation and Compactness have a very strong negative correlation of -0.9876. These results suggest that some predictors contain similar information, indicating potential multicollinearity within the dataset. This suggests that overlapping predictor information must be accounted for when fitting sensitive classification models.
 
 ```{r}
 set.seed(6100)
