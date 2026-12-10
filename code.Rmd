@@ -33,6 +33,23 @@ dim(beans_clean)
 table(beans_clean$Class)
 ```
 
+```{r}
+set.seed(123)
+
+# Group row numbers by bean variety
+rows_by_class <- split(seq_len(nrow(beans_clean)), beans_clean$Class)
+
+# Randomly select approximately 80% of the rows from each variety
+train_rows <- unlist(lapply(rows_by_class, function(rows) {sample(rows, size = floor(0.8 * length(rows)))}), use.names = FALSE)
+
+beans_train <- beans_clean[train_rows, ]
+beans_test <- beans_clean[-train_rows, ]
+
+# Check how many observations from each variety went into each set
+rbind(Training = table(beans_train$Class), Test = table(beans_test$Class))
+```
+
+```{r}
 
 
 
@@ -40,8 +57,7 @@ table(beans_clean$Class)
 
 
 
-
-
+```
 
 
 
