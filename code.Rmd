@@ -1,6 +1,6 @@
 ---
 title: "ml final project"
-author: "Shu Lin Quah"
+author: "Shu Lin Quah & Dan Yu Ooi"
 date: "2026-12-09"
 output: html_document
 ---
@@ -31,9 +31,8 @@ beans_clean <- unique(beans_clean)
 
 dim(beans_clean)
 table(beans_clean$Class)
-
-## Results : After removing duplicates, Dermason was the most common variety (3,546 observations) and Bombay was the least common (522). This class imbalance supports using a stratified train/test split so all seven varieties are represented in both sets.
 ```
+#### Results : After removing duplicates, Dermason was the most common variety (3,546 observations) and Bombay was the least common (522). This class imbalance supports using a stratified train/test split so all seven varieties are represented in both sets.
 
 ```{r}
 set.seed(6100)
@@ -49,9 +48,53 @@ beans_test <- beans_clean[-train_rows, ]
 
 # Check how many observations from each variety went into each set
 rbind(Training = table(beans_train$Class), Test = table(beans_test$Class))
-
-## Results: The stratified split produced 10,831 training observations and 2,712 test observations, approximately 80% and 20%. All seven varieties are represented in both sets, with roughly 80% of each variety in training.
 ```
+#### Results: The stratified split produced 10,831 training observations and 2,712 test observations, approximately 80% and 20%. All seven varieties are represented in both sets, with roughly 80% of each variety in training.
+
+```{r}
+# Set up cross-validation
+set.seed(6100)
+
+fold_id <- ave(seq_len(nrow(beans_train)), beans_train$Class, FUN = function(rows) {sample(rep(1:5, length.out = length(rows)))})
+
+table(Fold = fold_id, Class = beans_train$Class)
+```
+#### Results: All seven bean varieties appear in each of the five folds. For each variety, the counts differ by at most one observation between folds, confirming that the stratified split preserved the class proportions.
+
+```{r}
+# Model 1: Multinomial Logistic Regression (Baseline)
+predictor_names <- setdiff(names(beans_train), "Class")
+x <- as.matrix(beans_train[, predictor_names])
+actual <- beans_train$Class
+
+glm_pred <- rep(NA_character_, nrow(beans_train))
+glm_convergence <- integer(5)
+
+for (fold in 1:5) {
+  validation <- fold_id == fold
+
+  x_fit <- scale(x[!validation, , drop = FALSE])
+  x_valid <- scale(x[validation, , drop = FALSE],center = attr(x_fit, "scaled:center"),
+  scale = attr(x_fit, "scaled:scale"))
+
+  fit_data <- data.frame(Class = actual[!validation], x_fit)
+
+  model <- nnet::multinom(
+    Class ~ ., data = fit_data, trace = FALSE, maxit = 1000)
+
+  glm_pred[validation] <- as.character(predict(model, newdata = as.data.frame(x_valid)))
+  glm_convergence[fold] <- model$convergence}
+
+glm_cm <- table(Actual = actual, Predicted = factor(glm_pred, levels = levels(actual)))
+
+glm_accuracy <- sum(diag(glm_cm)) / sum(glm_cm)
+glm_macro_f1 <- mean(2 * diag(glm_cm) / (rowSums(glm_cm) + colSums(glm_cm)))
+
+glm_convergence
+glm_cm
+round(c(Accuracy = glm_accuracy, Macro_F1 = glm_macro_f1), 4)
+```
+#### Results: The model achieved 92.73% cross-validation accuracy and a macro-F1 of 0.9387. The most common errors were between Sira and Dermason.
 
 ```{r}
 
@@ -61,7 +104,7 @@ rbind(Training = table(beans_train$Class), Test = table(beans_test$Class))
 
 
 
-```
 
+```
 
 
