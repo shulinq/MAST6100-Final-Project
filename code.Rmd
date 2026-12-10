@@ -54,7 +54,7 @@ beans_test <- beans_clean[-train_rows, ]
 # Check how many observations from each variety went into each set
 rbind(Training = table(beans_train$Class), Test = table(beans_test$Class))
 ```
-#### Results: The stratified 80/20 split produced 10,831 training observations and 2,712 test observations. All seven varieties are represented in both sets, with roughly 80% of each variety in training. 
+#### The stratified 80/20 split produced 10,831 training observations and 2,712 test observations. All seven varieties are represented in both sets, with roughly 80% of each variety in training. 
 
 ### Exploratory Data Analysis (EDA) of the Dry Bean Dataset
 ```{r}
@@ -95,7 +95,7 @@ fold_id <- ave(seq_len(nrow(beans_train)), beans_train$Class, FUN = function(row
 
 table(Fold = fold_id, Class = beans_train$Class)
 ```
-#### Results: All seven bean varieties appear in each of the five folds. For each variety, the counts differ by at most one observation between folds, confirming that the stratified split preserved the class proportions.
+#### All seven bean varieties appear in each of the five folds. For each variety, the counts differ by at most one observation between folds, confirming that the stratified split preserved the class proportions.
 
 ### Model 1: Multinomial Logistic Regression (Baseline)
 ```{r}
@@ -243,7 +243,70 @@ round(c(Accuracy = qda_accuracy, Macro_F1 = qda_macro_f1), 4)
 ```
 #### QDA achieved an accuracy of 91.41% and a Macro-F1 score of 92.80% based on five-fold cross-validation. The confusion matrix shows that QDA performed particularly well in classifying Bombay, correctly identifying all 417 observations. However, some misclassification occurred between Dermason and Sira, with 343 Dermason observations incorrectly classified as Sira. Compared with LDA, QDA achieved higher accuracy and Macro-F1 scores, suggesting that allowing each bean variety to have its own covariance matrix improved classification performance.
 
+### Model 4: K-Nearest Neighbours (KNN)
+```{r}
+set.seed(6100)
 
+validation <- fold_id == 1
 
+# Standardise using the fitting rows
+x_fit <- scale(x[!validation, , drop = FALSE])
+x_valid <- scale(x[validation, , drop = FALSE], center = attr(x_fit, "scaled:center"),
+scale = attr(x_fit, "scaled:scale"))
 
+knn_fold1_pred <- class::knn(train = x_fit, test = x_valid, cl = actual[!validation], k = 5)
 
+# Check accuracy for fold 1
+mean(knn_fold1_pred == actual[validation])
+```
+#### With k = 5, KNN correctly classified 2,009 out of 2,170 beans in the first validation fold, giving an accuracy of 92.58%. This was our initial check of how well the model classified beans using the five closest training observations. We then compared several values of k across all five folds and used macro-F1 to select the final value, giving each bean variety equal weight in the comparison.
+
+### KNN Tuning: Choosing k 
+```{r}
+set.seed(6100)
+
+k_values <- c(3, 5, 7, 11, 15)
+knn_pred <- matrix(NA_character_, nrow = nrow(x), ncol = length(k_values))
+
+for (fold in 1:5) {
+  validation <- fold_id == fold
+
+  # Scale both sets using the fitting rows' means and standard deviations
+  x_fit <- scale(x[!validation, , drop = FALSE])
+  x_valid <- scale(
+    x[validation, , drop = FALSE],
+    center = attr(x_fit, "scaled:center"),
+    scale = attr(x_fit, "scaled:scale")
+  )
+
+  for (j in seq_along(k_values)) {
+    knn_pred[validation, j] <- as.character(class::knn(
+      train = x_fit,
+      test = x_valid,
+      cl = actual[!validation],
+      k = k_values[j]
+    ))}}
+
+knn_results <- data.frame(k = k_values, Accuracy = NA_real_, Macro_F1 = NA_real_)
+
+for (j in seq_along(k_values)) {
+  cm <- table(
+    Actual = actual,
+    Predicted = factor(knn_pred[, j], levels = levels(actual))
+  )
+  knn_results$Accuracy[j] <- sum(diag(cm)) / sum(cm)
+  knn_results$Macro_F1[j] <- mean(
+    2 * diag(cm) / (rowSums(cm) + colSums(cm))
+  )}
+
+best_row <- which.max(knn_results$Macro_F1)
+best_k <- knn_results$k[best_row]
+
+print(knn_results, digits = 4)
+print(knn_results[best_row, ], digits = 4)
+
+# Confusion matrix for the selected k
+knn_cm <- table(Actual = actual, Predicted = factor(knn_pred[, best_row], levels = levels(actual)))
+print(knn_cm)
+```
+#### Across the five validation folds, KNN performed best with k=15, achieving 92.47% accuracy and a macro-F1 of 0.9364. Macro-F1 increased from 0.9312 at k=3 to 0.9364 at k=15, although the improvement between the larger values was small. We selected k=15 for the final test-set evaluation because it had the highest macro-F1 among the values tested. The model correctly classified all 417 Bombay beans. Most of the confusion was between Sira and Dermason,which 174 Dermason beans were predicted as Sira.
