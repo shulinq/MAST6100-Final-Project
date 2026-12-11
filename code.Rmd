@@ -312,164 +312,7 @@ print(knn_cm)
 ```
 #### Across the five validation folds, KNN performed best with k=15, achieving 92.47% accuracy and a macro-F1 of 0.9364. Macro-F1 increased from 0.9312 at k=3 to 0.9364 at k=15, although the improvement between the larger values was small. We selected k=15 for the final test-set evaluation because it had the highest macro-F1 among the values tested. The model correctly classified all 417 Bombay beans. Most of the confusion was between Sira and Dermason,which 174 Dermason beans were predicted as Sira.
 
-### Model 5: Decision Tree Model
-Part 1: Initial Decision Tree
-A Decision Tree was fitted to classify all seven different types of dry bean using their geometric characteristics. The model uses a series of decision rules based on predictor variables to divide the observations into different groups. At each split, the model aims to separate the bean varieties as accurately as possible.
-```{r}
-install.packages("tree")
-library(tree)
-
-# Store predicted classes
-tree_pred <- rep(NA_character_, nrow(x))
-
-# Perform 5-fold cross-validation
-for (fold in 1:5) {
-
-  validation <- fold_id == fold
-
-  # Prepare fitting data
-  fit_data <- data.frame(
-    Class = actual[!validation],
-    x[!validation, ]
-  )
-
-  # Prepare validation data
-  valid_data <- x[validation, ]
-
-  # Fit classification tree
-  model5a <- tree(Class ~ ., data = fit_data)
-
-  # Predict validation observations
-  tree_pred[validation] <- as.character(
-    predict(model5a, newdata = valid_data, type = "class")
-  )
-}
-
-# Create confusion matrix
-tree_cm <- table(
-  Actual = actual,
-  Predicted = factor(tree_pred, levels = levels(actual))
-)
-
-# Calculate accuracy
-tree_accuracy <- sum(diag(tree_cm)) / sum(tree_cm)
-
-# Calculate Macro-F1
-tree_macro_f1 <- mean(
-  2 * diag(tree_cm) /
-    (rowSums(tree_cm) + colSums(tree_cm))
-)
-
-# Display results
-tree_cm
-round(c(
-  Accuracy = tree_accuracy,
-  Macro_F1 = tree_macro_f1
-), 4)
-```
-#### The initial decision tree achieved an accuracy of 86.82% and a Macro-F1 score of 0.8842 based on five-fold cross-validation. The confusion matrix shows that the model performed particularly well in classifying Bombay, correctly identifying 415 out of 417 observations. However, some misclassification occurred between Cali and Barbunya, as well as between Dermason and Sira. Overall, the initial decision tree achieved lower predictive performance than the multinomial logistic regression, LDA, QDA and KNN models. Therefore, further tuning of the tree complexity may improve its classification performance.
-
-#### Part 2: Tree pruning
-#### To improve the Decision Tree, cost-complexity pruning was explored using five-fold cross-validation. The `cv.tree()` function with `prune.misclass` was used to compare trees with different numbers of terminal nodes based on their cross-validation classification errors.
-```{r}
-library(tree)
-
-# Fit a classification tree using the full training dataset
-tree_model5a <- tree(Class ~ ., data = beans_train)
-
-# Perform cross-validation
-set.seed(6100)
-
-tree_cv <- cv.tree(
-  tree_model5a,
-  FUN = prune.misclass
-)
-
-# Display results
-tree_cv
-
-best_size <- tree_cv$size[which.min(tree_cv$dev)]
-best_size
-
-plot(
-  tree_cv$size,
-  tree_cv$dev,
-  type = "b",
-  xlab = "Tree Size (Number of Terminal Nodes)",
-  ylab = "Cross-Validation Classification Errors",
-  main = "Decision Tree Pruning"
-)
-
-# Prune the tree using the selected tree size
-pruned_tree <- prune.misclass(
-  tree_model5a,
-  best = best_size
-)
-
-# Display the pruned tree
-summary(pruned_tree)
-
-# Plot the pruned tree
-plot(pruned_tree)
-tree:::text.tree(pruned_tree, pretty = 0, all = TRUE)
-```
-#### The results showed that a tree with 12 terminal nodes achieved the lowest classification error of 1,433, although a tree with 11 terminal nodes achieved the same error. Therefore, 12 terminal nodes were selected for the pruned tree.
-
-#### Part 3: Evaluation of the Pruned Tree
-#### The pruned tree was subsequently evaluated using five-fold cross-validation. 
-```{r}
-# Store predicted classes
-pruned_tree_pred <- rep(NA_character_, nrow(x))
-
-# Perform 5-fold cross-validation
-for (fold in 1:5) {
-  validation <- fold_id == fold
-
-  fit_data <- data.frame(
-    Class = actual[!validation],
-    x[!validation, ]
-  )
-
-  valid_data <- x[validation, ]
-
-  # Fit the classification tree
-  model5b <- tree(Class ~ ., data = fit_data)
-
-  # Prune the tree
-  cv_model <- prune.misclass(model5b, best = 12)
-
-  # Predict validation observations
-  pruned_tree_pred[validation] <- as.character(
-    predict(cv_model, newdata = valid_data, type = "class")
-  )
-}
-
-# Create confusion matrix
-pruned_tree_cm <- table(
-  Actual = actual,
-  Predicted = factor(pruned_tree_pred, levels = levels(actual))
-)
-
-# Calculate accuracy
-pruned_tree_accuracy <- sum(diag(pruned_tree_cm)) /
-  sum(pruned_tree_cm)
-
-# Calculate Macro-F1
-pruned_tree_macro_f1 <- mean(
-  2 * diag(pruned_tree_cm) /
-    (rowSums(pruned_tree_cm) + colSums(pruned_tree_cm))
-)
-
-pruned_tree_cm
-
-round(c(
-  Accuracy = pruned_tree_accuracy,
-  Macro_F1 = pruned_tree_macro_f1
-), 4)
-```
-#### The pruned Decision Tree achieved an accuracy of 86.82% and a Macro-F1 score of 0.8842 based on five-fold cross-validation, which were identical to the initial Decision Tree so this suggests that pruning did not improve the model's predictive performance. Therefore, The initial Decision Tree results were retained for comparison with the other classification models.
-
-### Model 6: Feedforward Neural Network
+### Model 5: Feedforward Neural Network
 #### We fitted a feedforward neural network to classify the seven bean varieties. The two hidden layers used ReLU to learn nonlinear relationships between the measurements, and dropout was used to reduce overfitting. The softmax output gave a probability for each variety. The model was trained by minimising categorical cross-entropy using RMSprop.
 ```{r}
 library(keras3)
@@ -559,6 +402,163 @@ print(nn_cv_cm)
 print(round(c(Accuracy = nn_accuracy, Macro_F1 = nn_macro_f1), 4))
 ```
 #### Across the five validation folds, the feedforward neural network achieved 93.06% accuracy and a macro-F1 of 0.9411. It scored slightly higher than KNN, which achieved 92.47% accuracy and a macro-F1 of 0.9364. The network correctly classified all 417 Bombay beans, while Sira and Dermason remained the hardest pair to tell apart. It predicted 193 Sira beans as Dermason and 147 Dermason beans as Sira. The improvement over KNN was small, so the final test-set comparison will show whether that advantage carries over to the held-out data.
+
+### Model 6: Decision Tree Model
+Part 1: Initial Decision Tree
+A Decision Tree was fitted to classify all seven different types of dry bean using their geometric characteristics. The model uses a series of decision rules based on predictor variables to divide the observations into different groups. At each split, the model aims to separate the bean varieties as accurately as possible.
+```{r}
+install.packages("tree")
+library(tree)
+
+# Store predicted classes
+tree_pred <- rep(NA_character_, nrow(x))
+
+# Perform 5-fold cross-validation
+for (fold in 1:5) {
+
+  validation <- fold_id == fold
+
+  # Prepare fitting data
+  fit_data <- data.frame(
+    Class = actual[!validation],
+    x[!validation, ]
+  )
+
+  # Prepare validation data
+  valid_data <- x[validation, ]
+
+  # Fit classification tree
+  model6a <- tree(Class ~ ., data = fit_data)
+
+  # Predict validation observations
+  tree_pred[validation] <- as.character(
+    predict(model6a, newdata = valid_data, type = "class")
+  )
+}
+
+# Create confusion matrix
+tree_cm <- table(
+  Actual = actual,
+  Predicted = factor(tree_pred, levels = levels(actual))
+)
+
+# Calculate accuracy
+tree_accuracy <- sum(diag(tree_cm)) / sum(tree_cm)
+
+# Calculate Macro-F1
+tree_macro_f1 <- mean(
+  2 * diag(tree_cm) /
+    (rowSums(tree_cm) + colSums(tree_cm))
+)
+
+# Display results
+tree_cm
+round(c(
+  Accuracy = tree_accuracy,
+  Macro_F1 = tree_macro_f1
+), 4)
+```
+#### The initial decision tree achieved an accuracy of 86.82% and a Macro-F1 score of 0.8842 based on five-fold cross-validation. The confusion matrix shows that the model performed particularly well in classifying Bombay, correctly identifying 415 out of 417 observations. However, some misclassification occurred between Cali and Barbunya, as well as between Dermason and Sira. Overall, the initial decision tree achieved lower predictive performance than the multinomial logistic regression, LDA, QDA and KNN models. Therefore, further tuning of the tree complexity may improve its classification performance.
+
+#### Part 2: Tree pruning
+#### To improve the Decision Tree, cost-complexity pruning was explored using five-fold cross-validation. The `cv.tree()` function with `prune.misclass` was used to compare trees with different numbers of terminal nodes based on their cross-validation classification errors.
+```{r}
+library(tree)
+
+# Fit a classification tree using the full training dataset
+tree_model6a <- tree(Class ~ ., data = beans_train)
+
+# Perform cross-validation
+set.seed(6100)
+
+tree_cv <- cv.tree(
+  tree_model6a,
+  FUN = prune.misclass
+)
+
+# Display results
+tree_cv
+
+best_size <- tree_cv$size[which.min(tree_cv$dev)]
+best_size
+
+plot(
+  tree_cv$size,
+  tree_cv$dev,
+  type = "b",
+  xlab = "Tree Size (Number of Terminal Nodes)",
+  ylab = "Cross-Validation Classification Errors",
+  main = "Decision Tree Pruning"
+)
+
+# Prune the tree using the selected tree size
+pruned_tree <- prune.misclass(
+  tree_model6a,
+  best = best_size
+)
+
+# Display the pruned tree
+summary(pruned_tree)
+
+# Plot the pruned tree
+plot(pruned_tree)
+tree:::text.tree(pruned_tree, pretty = 0, all = TRUE)
+```
+#### The results showed that a tree with 12 terminal nodes achieved the lowest classification error of 1,433, although a tree with 11 terminal nodes achieved the same error. Therefore, 12 terminal nodes were selected for the pruned tree.
+
+#### Part 3: Evaluation of the Pruned Tree
+#### The pruned tree was subsequently evaluated using five-fold cross-validation. 
+```{r}
+# Store predicted classes
+pruned_tree_pred <- rep(NA_character_, nrow(x))
+
+# Perform 5-fold cross-validation
+for (fold in 1:5) {
+  validation <- fold_id == fold
+
+  fit_data <- data.frame(
+    Class = actual[!validation],
+    x[!validation, ]
+  )
+
+  valid_data <- x[validation, ]
+
+  # Fit the classification tree
+  model6b <- tree(Class ~ ., data = fit_data)
+
+  # Prune the tree
+  cv_model <- prune.misclass(model6b, best = 12)
+
+  # Predict validation observations
+  pruned_tree_pred[validation] <- as.character(
+    predict(cv_model, newdata = valid_data, type = "class")
+  )
+}
+
+# Create confusion matrix
+pruned_tree_cm <- table(
+  Actual = actual,
+  Predicted = factor(pruned_tree_pred, levels = levels(actual))
+)
+
+# Calculate accuracy
+pruned_tree_accuracy <- sum(diag(pruned_tree_cm)) /
+  sum(pruned_tree_cm)
+
+# Calculate Macro-F1
+pruned_tree_macro_f1 <- mean(
+  2 * diag(pruned_tree_cm) /
+    (rowSums(pruned_tree_cm) + colSums(pruned_tree_cm))
+)
+
+pruned_tree_cm
+
+round(c(
+  Accuracy = pruned_tree_accuracy,
+  Macro_F1 = pruned_tree_macro_f1
+), 4)
+```
+#### The pruned Decision Tree achieved an accuracy of 86.82% and a Macro-F1 score of 0.8842 based on five-fold cross-validation, which were identical to the initial Decision Tree so this suggests that pruning did not improve the model's predictive performance. Therefore, The initial Decision Tree results were retained for comparison with the other classification models.
 
 ### Model 7: Bagging
 #### The Bagging model was fitted using 500 decision trees, with all 16 predictors considered at each split.
