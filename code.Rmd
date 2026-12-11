@@ -1,8 +1,10 @@
 ---
-title: "ml final project"
+title: "Final project"
 author: "Shu Lin Quah & Dan Yu Ooi"
 date: "2026-12-09"
-output: html_document
+output:
+  word_document: default
+  html_document: default
 ---
 ### Data Import and Quality Check
 ```{r}
@@ -397,7 +399,6 @@ print(round(c(Accuracy = nn_accuracy, Macro_F1 = nn_macro_f1), 4))
 #### Part 1: Initial Decision Tree
 #### A Decision Tree was fitted to classify all seven different types of dry bean using their geometric characteristics. The model uses a series of decision rules based on predictor variables to divide the observations into different groups. At each split, the model aims to separate the bean varieties as accurately as possible.
 ```{r}
-install.packages("tree")
 library(tree)
 
 # Store predicted classes
@@ -553,7 +554,6 @@ round(c(
 ### Model 7: Bagging
 #### The Bagging model was fitted using 500 decision trees, with all 16 predictors considered at each split.
 ```{r}
-install.packages("randomForest")
 library(randomForest)
 set.seed(6100)
 
