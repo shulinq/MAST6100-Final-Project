@@ -4,15 +4,6 @@ author: "Shu Lin Quah & Dan Yu Ooi"
 date: "2026-12-09"
 output: html_document
 ---
-# Classification of Dry Bean Data
-#### R Version: 4.4.1
-#### Required Packages & Versions:
-####  - readxl (v1.4.5): For importing Excel datasets
-####  - ggplot2 (v4.0.3) : For creating high-quality, customizable visualizations
-####  - nnet (v7.3-19): For providing functions for fitting neural networks and other statistical models like multinom
-####  - MASS (v7.3-66): Linear & Quadratic Discriminant Analysis (LDA/QDA)
-####  - tree (v1.0-48): For constructing classification and regression trees
-
 ### Data Import and Quality Check
 ```{r}
 library(readxl)
@@ -89,7 +80,6 @@ chart.Correlation(subset(beans_clean, select = -Class), histogram = TRUE, pch = 
 
 ### Five-fold cross-validation
 ```{r}
-# Set up cross-validation
 set.seed(6100)
 
 fold_id <- ave(seq_len(nrow(beans_train)), beans_train$Class, FUN = function(rows) {sample(rep(1:5, length.out = length(rows)))})
@@ -404,8 +394,8 @@ print(round(c(Accuracy = nn_accuracy, Macro_F1 = nn_macro_f1), 4))
 #### Across the five validation folds, the feedforward neural network achieved 93.06% accuracy and a macro-F1 of 0.9411. It scored slightly higher than KNN, which achieved 92.47% accuracy and a macro-F1 of 0.9364. The network correctly classified all 417 Bombay beans, while Sira and Dermason remained the hardest pair to tell apart. It predicted 193 Sira beans as Dermason and 147 Dermason beans as Sira. The improvement over KNN was small, so the final test-set comparison will show whether that advantage carries over to the held-out data.
 
 ### Model 6: Decision Tree Model
-Part 1: Initial Decision Tree
-A Decision Tree was fitted to classify all seven different types of dry bean using their geometric characteristics. The model uses a series of decision rules based on predictor variables to divide the observations into different groups. At each split, the model aims to separate the bean varieties as accurately as possible.
+#### Part 1: Initial Decision Tree
+#### A Decision Tree was fitted to classify all seven different types of dry bean using their geometric characteristics. The model uses a series of decision rules based on predictor variables to divide the observations into different groups. At each split, the model aims to separate the bean varieties as accurately as possible.
 ```{r}
 install.packages("tree")
 library(tree)
